@@ -63,11 +63,26 @@ pub(crate) fn contract(op: &str, description: &str, schema: Value) -> Contract {
 /// Register all five organelles on a host. Returns the codons registered.
 pub fn register_all(host: &Arc<organelle_host::Host>) -> Result<Vec<String>, String> {
     for (org, codon) in [
-        (Arc::new(IndyVoice) as Arc<dyn organelle_host::Organelle>, "iv"),
-        (Arc::new(IndyGmail::new()) as Arc<dyn organelle_host::Organelle>, "ig"),
-        (Arc::new(IndyMcp::new()) as Arc<dyn organelle_host::Organelle>, "im"),
-        (Arc::new(IndyAi::new()) as Arc<dyn organelle_host::Organelle>, "ia"),
-        (Arc::new(IndyReceipts) as Arc<dyn organelle_host::Organelle>, "ie"),
+        (
+            Arc::new(IndyVoice) as Arc<dyn organelle_host::Organelle>,
+            "iv",
+        ),
+        (
+            Arc::new(IndyGmail::new()) as Arc<dyn organelle_host::Organelle>,
+            "ig",
+        ),
+        (
+            Arc::new(IndyMcp::new()) as Arc<dyn organelle_host::Organelle>,
+            "im",
+        ),
+        (
+            Arc::new(IndyAi::new()) as Arc<dyn organelle_host::Organelle>,
+            "ia",
+        ),
+        (
+            Arc::new(IndyReceipts) as Arc<dyn organelle_host::Organelle>,
+            "ie",
+        ),
     ] {
         host.register(org)
             .map_err(|e| format!("{codon} registration failed: {e:?}"))?;
@@ -108,7 +123,10 @@ mod tests {
         let codons = register_all(&host).expect("register");
         assert_eq!(codons, vec!["iv", "ig", "im", "ia", "ie"]);
         for c in ["iv", "ig", "im", "ia", "ie"] {
-            assert!(host.list_manifests().iter().any(|m| m.codon == c), "codon {c}");
+            assert!(
+                host.list_manifests().iter().any(|m| m.codon == c),
+                "codon {c}"
+            );
         }
     }
 
@@ -131,14 +149,22 @@ mod tests {
     fn gmail_status_shape_through_host() {
         let host = Host::new();
         register_all(&host).expect("register");
-        let st = host.call(&ctx(), "ig", "status", serde_json::json!({})).expect("status");
+        let st = host
+            .call(&ctx(), "ig", "status", serde_json::json!({}))
+            .expect("status");
         // Honest either way: enabled XOR disabled_reason, never both/neither.
         let enabled = st.output["enabled"].as_bool().unwrap();
         let reason = st.output["disabled_reason"].as_str();
-        assert_eq!(enabled, reason.is_none(), "enabled={enabled} reason={reason:?}");
+        assert_eq!(
+            enabled,
+            reason.is_none(),
+            "enabled={enabled} reason={reason:?}"
+        );
         if !enabled {
             // Fail-closed: ops error, never silent empty.
-            let err = host.call(&ctx(), "ig", "search", serde_json::json!({"query":"x"})).unwrap_err();
+            let err = host
+                .call(&ctx(), "ig", "search", serde_json::json!({"query":"x"}))
+                .unwrap_err();
             assert!(format!("{err:?}").contains("disabled"));
         }
         assert!(host.verify_chain().is_ok());
@@ -148,12 +174,23 @@ mod tests {
     fn mcp_dispatch_through_host() {
         let host = Host::new();
         register_all(&host).expect("register");
-        let d = host.call(&ctx(), "im", "tool_descriptors", serde_json::json!({})).expect("descriptors");
+        let d = host
+            .call(&ctx(), "im", "tool_descriptors", serde_json::json!({}))
+            .expect("descriptors");
         assert!(d.output["descriptors"].is_array() || d.output["descriptors"].is_object());
-        let r = host.call(&wctx(), "im", "call_tool",
-            serde_json::json!({"name":"claim.create","args":{"text":"the moon is cheese"}}))
+        let r = host
+            .call(
+                &wctx(),
+                "im",
+                "call_tool",
+                serde_json::json!({"name":"claim.create","args":{"text":"the moon is cheese"}}),
+            )
             .expect("call_tool");
-        assert!(r.output["result"]["claim_id"].is_string() || r.output["result"]["result"].is_object() || r.output["result"].is_object());
+        assert!(
+            r.output["result"]["claim_id"].is_string()
+                || r.output["result"]["result"].is_object()
+                || r.output["result"].is_object()
+        );
         assert!(host.verify_chain().is_ok());
     }
 
@@ -161,9 +198,15 @@ mod tests {
     fn ai_fixture_interpret_through_host() {
         let host = Host::new();
         register_all(&host).expect("register");
-        let p = host.call(&ctx(), "ia", "load_persona", serde_json::json!({"name":"nonexistent"}))
+        let p = host
+            .call(
+                &ctx(),
+                "ia",
+                "load_persona",
+                serde_json::json!({"name":"nonexistent"}),
+            )
             .expect("load_persona");
-        assert!(p.output["persona"].as_str().unwrap().len() > 0);
+        assert!(!p.output["persona"].as_str().unwrap().is_empty());
         // No provider keys in this env: deterministic fixture path.
         let r = host.call(&ctx(), "ia", "interpret",
             serde_json::json!({"utterance":"hello","epistemic_hint":"unknown","persona":"indy","request_id":"r1","session_id":"s1"}))
@@ -175,8 +218,13 @@ mod tests {
     fn receipts_build_through_host() {
         let host = Host::new();
         register_all(&host).expect("register");
-        let h = host.call(&ctx(), "ie", "hash_str", serde_json::json!({"s":"abc"})).expect("hash");
-        assert_eq!(h.output["sha256"], "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        let h = host
+            .call(&ctx(), "ie", "hash_str", serde_json::json!({"s":"abc"}))
+            .expect("hash");
+        assert_eq!(
+            h.output["sha256"],
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
         let r = host.call(&ctx(), "ie", "build",
             serde_json::json!({"request_id":"r","session_id":"s","actor":"t","operation":"op","decision":"ALLOW","success":true}))
             .expect("build");
@@ -187,7 +235,13 @@ mod tests {
 
     #[test]
     fn all_manifests_validate() {
-        for m in [iv_manifest(), ig_manifest(), im_manifest(), ia_manifest(), ie_manifest()] {
+        for m in [
+            iv_manifest(),
+            ig_manifest(),
+            im_manifest(),
+            ia_manifest(),
+            ie_manifest(),
+        ] {
             let v = serde_json::to_value(&m).unwrap();
             organelle_manifest::validate_manifest_json(&v).expect("manifest validates");
         }
@@ -206,8 +260,13 @@ mod tests {
             let path = dir.join(format!("indy-reads-{codon}.manifest.json"));
             let raw = std::fs::read_to_string(&path)
                 .unwrap_or_else(|e| panic!("missing static manifest {}: {e}", path.display()));
-            let static_v: serde_json::Value = serde_json::from_str(&raw).expect("static JSON parses");
-            assert_eq!(serde_json::to_value(&m).unwrap(), static_v, "static manifest {codon} matches");
+            let static_v: serde_json::Value =
+                serde_json::from_str(&raw).expect("static JSON parses");
+            assert_eq!(
+                serde_json::to_value(&m).unwrap(),
+                static_v,
+                "static manifest {codon} matches"
+            );
         }
     }
 }

@@ -14,6 +14,14 @@
 #
 # Env: INDY_VERIFY_BIN (default target/debug/indy-reads),
 #      INDY_VERIFY_PORT (default 18080).
+#
+# API auth: /api/* requires the router key since RT-SWEEP-2026-10-08-003
+# (/health stays open). The key is read at runtime from the same local
+# file the server reads (~/workspace/keys/ROUTER_KEY, falling back to the
+# ROUTER_KEY env var). It is never printed, never written to OUT or any
+# log file, and never appears in this script's output. "Fixture mode" in
+# step 3 refers to the AI provider path (no provider keys), not to
+# unauthenticated API access.
 set -euo pipefail
 command -v cargo >/dev/null 2>&1 || export PATH="$HOME/.cargo/bin:$PATH"
 cd "$(dirname "$0")"
@@ -21,6 +29,15 @@ cd "$(dirname "$0")"
 BIN="${INDY_VERIFY_BIN:-target/debug/indy-reads}"
 PORT="${INDY_VERIFY_PORT:-18080}"
 OUT="${INDY_VERIFY_OUT:-/tmp/indy-verify.json}"
+
+# Load the API key for this run only; never echo it.
+if [ -s "$HOME/workspace/keys/ROUTER_KEY" ]; then
+  VERIFY_KEY="$(cat "$HOME/workspace/keys/ROUTER_KEY")"
+elif [ -n "${ROUTER_KEY:-}" ]; then
+  VERIFY_KEY="$ROUTER_KEY"
+else
+  VERIFY_KEY=""
+fi
 
 fail() {
   local reason="$1"
@@ -36,6 +53,8 @@ EOF
   echo "  verdict written to $OUT"
   exit 1
 }
+
+[ -n "$VERIFY_KEY" ] || fail "API auth not configured: router key file/env missing (see header)"
 
 echo "==> [1/4] building bins"
 cargo build --bins >/tmp/indy-verify-build.log 2>&1 \
@@ -76,13 +95,14 @@ echo "    contract_version: $RUN_CONTRACT, crate version: $RUN_VERSION, dirty_wo
 
 TURN="$(curl -sf -X POST "http://127.0.0.1:$PORT/api/turn" \
   -H 'Content-Type: application/json' \
+  -H "x-api-key: $VERIFY_KEY" \
   -d '{"utterance":"verify probe: what is your name"}')"
 printf '%s' "$TURN" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("reply"), "empty reply"' \
   || fail "/api/turn did not return a reply"
 echo "    turn: completed with reply"
 
 echo "==> [4/4] receipt-chain verification"
-curl -sf "http://127.0.0.1:$PORT/api/receipts" -o /tmp/indy-verify-receipts.json \
+curl -sf -H "x-api-key: $VERIFY_KEY" "http://127.0.0.1:$PORT/api/receipts" -o /tmp/indy-verify-receipts.json \
   || fail "/api/receipts unreachable"
 RECEIPT_SHA="$(sha256sum /tmp/indy-verify-receipts.json | cut -d' ' -f1)"
 if ./target/debug/indy-verify /tmp/indy-verify-receipts.json > /tmp/indy-verify-chain.json 2>&1; then

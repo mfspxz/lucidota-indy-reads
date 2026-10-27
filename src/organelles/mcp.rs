@@ -15,7 +15,15 @@ pub struct IndyMcp {
 
 impl IndyMcp {
     pub fn new() -> Self {
-        Self { state: std::sync::Mutex::new(McpState::new()) }
+        Self {
+            state: std::sync::Mutex::new(McpState::new()),
+        }
+    }
+}
+
+impl Default for IndyMcp {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -25,13 +33,20 @@ pub fn im_manifest() -> OrganelleManifest {
         "im",
         "MCP tool surface: descriptors, forbidden-arg stripping, governed dispatch",
         vec![
-            contract("tool_descriptors", "The MCP tool descriptor set",
-                serde_json::json!({"type":"object","properties":{},"required":[]})),
-            contract("strip_forbidden", "Strip forbidden args from a tool call; returns stripped names",
-                serde_json::json!({"type":"object","required":["args"],"properties":{"args":{"type":"object"}}})),
+            contract(
+                "tool_descriptors",
+                "The MCP tool descriptor set",
+                serde_json::json!({"type":"object","properties":{},"required":[]}),
+            ),
+            contract(
+                "strip_forbidden",
+                "Strip forbidden args from a tool call; returns stripped names",
+                serde_json::json!({"type":"object","required":["args"],"properties":{"args":{"type":"object"}}}),
+            ),
             Contract {
                 op: "call_tool".to_string(),
-                description: "Dispatch one MCP tool call (mutates claim/evidence/receipt state)".to_string(),
+                description: "Dispatch one MCP tool call (mutates claim/evidence/receipt state)"
+                    .to_string(),
                 input_schema: serde_json::json!({"type":"object","required":["name","args"],"properties":{"name":{"type":"string"},"args":{"type":"object"}}}),
                 mutation_class: Some(MutationClass::Write),
                 required_capability: Some("im.write".to_string()),
@@ -60,7 +75,10 @@ impl Organelle for IndyMcp {
                 Ok(serde_json::json!({ "stripped": stripped, "args": args }))
             }
             "call_tool" => {
-                let mut state = self.state.lock().map_err(|_| OrganelleError::failed("mcp state lock poisoned"))?;
+                let mut state = self
+                    .state
+                    .lock()
+                    .map_err(|_| OrganelleError::failed("mcp state lock poisoned"))?;
                 let name = get_str(&input, "name")?;
                 let args = input.get("args").cloned().unwrap_or(Value::Null);
                 Ok(serde_json::json!({ "result": call_tool(&mut state, &name, args) }))

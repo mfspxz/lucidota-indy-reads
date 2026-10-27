@@ -23,14 +23,26 @@ pub fn iv_manifest() -> OrganelleManifest {
         "iv",
         "Honest single-mic diarization + epistemic prosody derivation",
         vec![
-            contract("diarize_turn", "Label one dialogue turn as a speaker segment",
-                serde_json::json!({"type":"object","required":["speaker_id","speaker_label","text","started_at_ms","ended_at_ms"],"properties":{"speaker_id":{"type":"string"},"speaker_label":{"type":"string"},"text":{"type":"string"},"started_at_ms":{"type":"integer"},"ended_at_ms":{"type":"integer"}}})),
-            contract("diarize_pcm", "Label raw PCM (array of i16 samples); honest single-speaker without a model",
-                serde_json::json!({"type":"object","required":["pcm","sample_rate","started_at_ms"],"properties":{"pcm":{"type":"array","items":{"type":"integer"}},"sample_rate":{"type":"integer"},"started_at_ms":{"type":"integer"}}})),
-            contract("derive_voice", "Derive TTS prosody from epistemic status + intent + emotion",
-                serde_json::json!({"type":"object","required":["epistemic","intent","emotion","persona"],"properties":{"epistemic":{"type":"string","enum":["unknown","proven","disproven"]},"intent":{"type":"string"},"emotion":{"type":"string"},"persona":{"type":"string"}}})),
-            contract("voice_id", "Voice id for a persona",
-                serde_json::json!({"type":"object","required":["persona"],"properties":{"persona":{"type":"string"}}})),
+            contract(
+                "diarize_turn",
+                "Label one dialogue turn as a speaker segment",
+                serde_json::json!({"type":"object","required":["speaker_id","speaker_label","text","started_at_ms","ended_at_ms"],"properties":{"speaker_id":{"type":"string"},"speaker_label":{"type":"string"},"text":{"type":"string"},"started_at_ms":{"type":"integer"},"ended_at_ms":{"type":"integer"}}}),
+            ),
+            contract(
+                "diarize_pcm",
+                "Label raw PCM (array of i16 samples); honest single-speaker without a model",
+                serde_json::json!({"type":"object","required":["pcm","sample_rate","started_at_ms"],"properties":{"pcm":{"type":"array","items":{"type":"integer"}},"sample_rate":{"type":"integer"},"started_at_ms":{"type":"integer"}}}),
+            ),
+            contract(
+                "derive_voice",
+                "Derive TTS prosody from epistemic status + intent + emotion",
+                serde_json::json!({"type":"object","required":["epistemic","intent","emotion","persona"],"properties":{"epistemic":{"type":"string","enum":["unknown","proven","disproven"]},"intent":{"type":"string"},"emotion":{"type":"string"},"persona":{"type":"string"}}}),
+            ),
+            contract(
+                "voice_id",
+                "Voice id for a persona",
+                serde_json::json!({"type":"object","required":["persona"],"properties":{"persona":{"type":"string"}}}),
+            ),
         ],
     )
 }
@@ -84,19 +96,32 @@ impl Organelle for IndyVoice {
                     &get_str(&input, "speaker_id")?,
                     &get_str(&input, "speaker_label")?,
                     &get_str(&input, "text")?,
-                    input.get("started_at_ms").and_then(|v| v.as_u64()).unwrap_or(0),
-                    input.get("ended_at_ms").and_then(|v| v.as_u64()).unwrap_or(0),
+                    input
+                        .get("started_at_ms")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0),
+                    input
+                        .get("ended_at_ms")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0),
                 );
                 Ok(serde_json::json!({ "segment": serde_json::to_value(&seg).unwrap() }))
             }
             "diarize_pcm" => {
-                let pcm: Vec<i16> = input.get("pcm")
+                let pcm: Vec<i16> = input
+                    .get("pcm")
                     .and_then(|v| serde_json::from_value(v.clone()).ok())
                     .ok_or_else(|| OrganelleError::failed("missing pcm array"))?;
                 let segs = d.diarize_pcm(
                     &pcm,
-                    input.get("sample_rate").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
-                    input.get("started_at_ms").and_then(|v| v.as_u64()).unwrap_or(0),
+                    input
+                        .get("sample_rate")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0) as u32,
+                    input
+                        .get("started_at_ms")
+                        .and_then(|v| v.as_u64())
+                        .unwrap_or(0),
                 );
                 Ok(serde_json::json!({ "segments": serde_json::to_value(&segs).unwrap() }))
             }
@@ -109,9 +134,9 @@ impl Organelle for IndyVoice {
                 );
                 Ok(serde_json::json!({ "voice": serde_json::to_value(&vs).unwrap() }))
             }
-            "voice_id" => {
-                Ok(serde_json::json!({ "voice_id": voice_id_for_persona(&get_str(&input, "persona")?) }))
-            }
+            "voice_id" => Ok(
+                serde_json::json!({ "voice_id": voice_id_for_persona(&get_str(&input, "persona")?) }),
+            ),
             _ => Err(OrganelleError::not_found(format!("unknown op '{op}'"))),
         }
     }
