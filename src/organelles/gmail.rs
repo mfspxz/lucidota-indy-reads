@@ -15,7 +15,15 @@ pub struct IndyGmail {
 
 impl IndyGmail {
     pub fn new() -> Self {
-        Self { connector: GmailConnector::new() }
+        Self {
+            connector: GmailConnector::new(),
+        }
+    }
+}
+
+impl Default for IndyGmail {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -25,12 +33,21 @@ pub fn ig_manifest() -> OrganelleManifest {
         "ig",
         "Fail-closed Gmail search and read via the gmail CLI",
         vec![
-            contract("status", "Connector status: enabled or the disabled reason",
-                serde_json::json!({"type":"object","properties":{},"required":[]})),
-            contract("search", "Search mail with Gmail search syntax (fail-closed when disabled)",
-                serde_json::json!({"type":"object","required":["query"],"properties":{"query":{"type":"string"},"max":{"type":"integer"}}})),
-            contract("read", "Read one message by id (fail-closed when disabled)",
-                serde_json::json!({"type":"object","required":["id"],"properties":{"id":{"type":"string"}}})),
+            contract(
+                "status",
+                "Connector status: enabled or the disabled reason",
+                serde_json::json!({"type":"object","properties":{},"required":[]}),
+            ),
+            contract(
+                "search",
+                "Search mail with Gmail search syntax (fail-closed when disabled)",
+                serde_json::json!({"type":"object","required":["query"],"properties":{"query":{"type":"string"},"max":{"type":"integer"}}}),
+            ),
+            contract(
+                "read",
+                "Read one message by id (fail-closed when disabled)",
+                serde_json::json!({"type":"object","required":["id"],"properties":{"id":{"type":"string"}}}),
+            ),
         ],
     )
 }
@@ -53,13 +70,18 @@ impl Organelle for IndyGmail {
                 "disabled_reason": self.connector.disabled_reason(),
             })),
             "search" => {
-                let hits = self.connector
-                    .search(&get_str(&input, "query")?, input.get("max").and_then(|v| v.as_u64()).map(|m| m as u32))
+                let hits = self
+                    .connector
+                    .search(
+                        &get_str(&input, "query")?,
+                        input.get("max").and_then(|v| v.as_u64()).map(|m| m as u32),
+                    )
                     .map_err(OrganelleError::failed)?;
                 Ok(serde_json::json!({ "hits": serde_json::to_value(&hits).unwrap() }))
             }
             "read" => {
-                let msg = self.connector
+                let msg = self
+                    .connector
                     .read(&get_str(&input, "id")?)
                     .map_err(OrganelleError::failed)?;
                 Ok(serde_json::json!({ "message": serde_json::to_value(&msg).unwrap() }))

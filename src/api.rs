@@ -6,7 +6,6 @@
 //! compared against the source it claims to be.
 pub const CONTRACT_VERSION: &str = "1";
 
-use indy_reads::ai::AiClient;
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
@@ -17,6 +16,7 @@ use axum::{
     routing::{get, post},
     Router,
 };
+use indy_reads::ai::AiClient;
 use indy_reads::alebex::{
     create_live_session, custom_tools_json, AlebexError, BrowserOut, CallState, EngineOut,
 };

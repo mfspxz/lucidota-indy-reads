@@ -32,16 +32,28 @@ impl IndyAi {
     }
 }
 
+impl Default for IndyAi {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 pub fn ia_manifest() -> OrganelleManifest {
     base_manifest(
         "indy-ai",
         "ia",
         "Governed AI interpretation: provider selection, classified failover, fixture mode",
         vec![
-            contract("load_persona", "Load a persona system prompt (falls back to embedded Indy)",
-                serde_json::json!({"type":"object","required":["name"],"properties":{"name":{"type":"string"}}})),
-            contract("interpret", "One governed turn: governor-selected provider, trail recorded",
-                serde_json::json!({"type":"object","required":["utterance","epistemic_hint","persona","request_id","session_id"],"properties":{"utterance":{"type":"string"},"epistemic_hint":{"type":"string"},"persona":{"type":"string"},"request_id":{"type":"string"},"session_id":{"type":"string"},"requested":{"type":"string"}}})),
+            contract(
+                "load_persona",
+                "Load a persona system prompt (falls back to embedded Indy)",
+                serde_json::json!({"type":"object","required":["name"],"properties":{"name":{"type":"string"}}}),
+            ),
+            contract(
+                "interpret",
+                "One governed turn: governor-selected provider, trail recorded",
+                serde_json::json!({"type":"object","required":["utterance","epistemic_hint","persona","request_id","session_id"],"properties":{"utterance":{"type":"string"},"epistemic_hint":{"type":"string"},"persona":{"type":"string"},"request_id":{"type":"string"},"session_id":{"type":"string"},"requested":{"type":"string"}}}),
+            ),
         ],
     )
 }
@@ -59,9 +71,9 @@ impl Organelle for IndyAi {
         input: Value,
     ) -> Result<Value, OrganelleError> {
         match op {
-            "load_persona" => {
-                Ok(serde_json::json!({ "persona": crate::ai::load_persona(&get_str(&input, "name")?) }))
-            }
+            "load_persona" => Ok(
+                serde_json::json!({ "persona": crate::ai::load_persona(&get_str(&input, "name")?) }),
+            ),
             "interpret" => {
                 let requested = input.get("requested").and_then(|v| v.as_str());
                 let reply = self.rt.block_on(self.client.interpret_governed(
