@@ -1,0 +1,49 @@
+# Governor parity gate (IRX-079) — runs ONLY on governor-touching changes.
+# The Rust governor is the source of truth; JS/WASM shells must not diverge.
+name: governor-parity
+on:
+  push:
+    paths:
+      - 'src/governor.rs'
+      - 'src/mcp.rs'
+      - 'src/domain.rs'
+      - 'src/receipts.rs'
+      - 'cf-pages/functions/api/mcp.js'
+      - 'cf-pages/worker.js'
+      - 'api/mcp.js'
+      - 'api/turn.js'
+      - 'wasm/**'
+      - 'web/governor_wasm.wasm'
+      - 'tests/governor_adversarial.rs'
+      - 'tests/js_port_equivalence/**'
+      - 'tools/governor-parity-check.py'
+      - '.github/workflows/governor-parity.yml'
+  pull_request:
+    paths:
+      - 'src/governor.rs'
+      - 'src/mcp.rs'
+      - 'src/domain.rs'
+      - 'src/receipts.rs'
+      - 'cf-pages/functions/api/mcp.js'
+      - 'cf-pages/worker.js'
+      - 'api/mcp.js'
+      - 'api/turn.js'
+      - 'wasm/**'
+      - 'web/governor_wasm.wasm'
+      - 'tests/governor_adversarial.rs'
+      - 'tests/js_port_equivalence/**'
+      - 'tools/governor-parity-check.py'
+      - '.github/workflows/governor-parity.yml'
+jobs:
+  governor-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: forbidden-key / sanitize parity check
+        run: python3 tools/governor-parity-check.py
+      - name: governor unit + adversarial tests
+        run: cargo test --lib governor && cargo test --test governor_adversarial
+      - name: JS port equivalence (MCP tools runner)
+        run: node tests/js_port_equivalence/run-mcp-tools.mjs
