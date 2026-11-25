@@ -34,7 +34,7 @@ src/lib.rs  ->  indy_reads crate (the reusable substrate)
 
 transports (thin, own no truth)
 ├── src/main.rs + api.rs + web/   voice UI + HTTP + WebSocket
-└── src/bin/indy-mcp.rs           MCP server: 12 tools, 2 resource families
+└── src/bin/indy-mcp.rs           MCP server: 14 tools, 2 resource families
 ```
 
 Voice, HTTP, and MCP all call the **same** `classify_intent`,
@@ -44,7 +44,15 @@ never produce different truth.
 ### MCP tools
 
 `claim.create/get/evaluate` · `evidence.add/get/list/adjudicate` ·
-`epistemic.get` · `receipt.get/list` · `governor.evaluate` · `system.health`
+`epistemic.get` · `receipt.get/list` · `governor.evaluate` · `system.health` ·
+`gmail.search/read`
+
+Source of truth for this table (IRX-056, closing W21-T4): the live
+`tools/list` fixture `fixtures/indy-mcp-tools-list.json`, sha256
+`e448a31bdec073796d104eba966533b8b1c619b977c942dc7c1ddc566b27abeb`
+(IRX-053 capture, 2026-11-24) — 14 tools on the native server. The two
+`gmail.*` tools are host-only: the wasm32 build advertises the first 12
+only, because Gmail access shells out to the host `hatch_gws_cli` binary.
 
 Caller-asserted `epistemic_state`, `authority`, `verified`, `execute`,
 `claim_status`, `actor`, `role`, `permission` are **stripped from every tool

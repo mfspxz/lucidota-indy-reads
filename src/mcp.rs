@@ -1,4 +1,5 @@
-//! indy-mcp core: the 12 MCP tools over the deterministic core.
+//! indy-mcp core: the 14 MCP tools over the deterministic core
+//! (12 on wasm32, where the host-only `gmail.*` tools are not advertised).
 //! Shared by the stdio JSON-RPC server and the REST adapter.
 //! No transport owns truth; the governor does.
 
