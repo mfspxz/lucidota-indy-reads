@@ -1,0 +1,1 @@
+{"status":"landed","files":["src/bin/verify-manifest.rs"],"summary":"Added verify-manifest binary that reads MANIFEST.sha256 from /home/hatch/workspace/restored/indy-reads and verifies all 287 entries against the restored tree files using SHA256. Reports matches, mismatches by path, and missing files."}
