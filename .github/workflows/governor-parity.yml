@@ -45,5 +45,10 @@ jobs:
         run: python3 tools/governor-parity-check.py
       - name: governor unit + adversarial tests
         run: cargo test --lib governor && cargo test --test governor_adversarial
+      # The MCP tools runner spawns the rust-ref oracle binary; it does not
+      # build it (its CARGO constant is never used). Build it explicitly or
+      # the step dies with spawnSync ENOENT on a fresh runner.
+      - name: build Rust reference oracle (js_port_equivalence rust-ref)
+        run: cargo build --release --manifest-path tests/js_port_equivalence/rust-ref/Cargo.toml
       - name: JS port equivalence (MCP tools runner)
         run: node tests/js_port_equivalence/run-mcp-tools.mjs

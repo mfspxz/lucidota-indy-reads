@@ -115,6 +115,15 @@ function check(id, surface, what, ok, detail) {
 }
 
 // ---- surface 2: api/mcp.js (fresh module state = fresh wasm mcp instance) ----
+// The api surface sits behind the RT-SWEEP-2026-10-08-003 inbound auth gate
+// (api/_auth.js): fail-closed — with no key material configured every request
+// is denied 500, and a request without a key is denied 401. The harness acts
+// as an authenticated client: pin a throwaway ROUTER_KEY (used only when no
+// real key material is configured) and present the resolved key on every
+// call, exactly like a real client. The gate itself is not bypassed.
+process.env.ROUTER_KEY = process.env.ROUTER_KEY || 'js-equiv-harness-key';
+const { expectedKey } = require(path.join(REPO, 'api', '_auth.js'));
+const HARNESS_KEY = expectedKey() || process.env.ROUTER_KEY;
 const mcpApiPath = path.join(REPO, 'api', 'mcp.js');
 const turnApiPath = path.join(REPO, 'api', 'turn.js');
 delete require.cache[require.resolve(turnApiPath)];
@@ -123,7 +132,7 @@ const mcpApiHandler = require(mcpApiPath);
 
 function callMcpApi(method, body) {
   return new Promise((resolve) => {
-    const req = { method, body };
+    const req = { method, body, headers: { 'x-api-key': HARNESS_KEY } };
     const res = {
       statusCode: 200, _body: null,
       status(c) { this.statusCode = c; return this; },
@@ -196,20 +205,27 @@ for (const step of script.steps) {
 }
 
 // ---- tool descriptors: GET on both shells vs Rust ----
+// src/mcp.rs advertises 14 tools natively and 12 on wasm32: the gmail.*
+// tools are host-only (they shell out to hatch_gws_cli, unavailable in the
+// wasm sandbox), and the wasm build must neither advertise nor implement
+// them (wave-36). Both shells run the wasm build, so their expected
+// descriptor set is the native set minus the host-only tools.
+const HOST_ONLY_TOOLS = ['gmail.search', 'gmail.read'];
+const wasmDescriptors = refDescriptors.filter(d => !HOST_ONLY_TOOLS.includes(d.name));
 const apiDesc = await callMcpApi('GET');
 const workerDesc = await callMcpWorker('GET');
 check('descriptors', 'rust<->api/mcp.js', 'tools-list',
-  canonical(refDescriptors) === canonical(apiDesc.body.tools),
+  canonical(wasmDescriptors) === canonical(apiDesc.body.tools),
   'descriptor mismatch');
 check('descriptors', 'rust<->worker-mcp', 'tools-list',
-  canonical(refDescriptors) === canonical(workerDesc.body.tools),
+  canonical(wasmDescriptors) === canonical(workerDesc.body.tools),
   'descriptor mismatch');
 check('descriptors', 'api<->worker', 'tools-list',
   canonical(apiDesc.body.tools) === canonical(workerDesc.body.tools),
   'descriptor mismatch');
-check('descriptors', 'all', 'twelve-tools',
-  refDescriptors.length === 12 && apiDesc.body.count === 12,
-  `rust=${refDescriptors.length} api count=${apiDesc.body.count}`);
+check('descriptors', 'all', 'host-only-split',
+  refDescriptors.length === wasmDescriptors.length + HOST_ONLY_TOOLS.length && apiDesc.body.count === wasmDescriptors.length,
+  `rust=${refDescriptors.length} wasm-subset=${wasmDescriptors.length} api count=${apiDesc.body.count}`);
 
 // ---- spot checks (non-vacuity: these assert Rust-meaningful values) ----
 // Defensive: a totally-broken surface yields null payloads; record FAIL,
