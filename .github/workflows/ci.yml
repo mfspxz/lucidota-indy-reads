@@ -14,6 +14,8 @@
 # "CI must not report green while deployment identity and behavioral proof
 # stay unknown."
 name: ci
+permissions:
+  contents: read
 
 on:
   push:
@@ -25,10 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           components: rustfmt, clippy
 
       # [1/5] format gate — mirrors ./test step 1

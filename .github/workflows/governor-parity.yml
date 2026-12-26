@@ -1,6 +1,8 @@
 # Governor parity gate (IRX-079) — runs ONLY on governor-touching changes.
 # The Rust governor is the source of truth; JS/WASM shells must not diverge.
 name: governor-parity
+permissions:
+  contents: read
 on:
   push:
     paths:
@@ -39,8 +41,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
       - name: forbidden-key / sanitize parity check
         run: python3 tools/governor-parity-check.py
       - name: governor unit + adversarial tests
