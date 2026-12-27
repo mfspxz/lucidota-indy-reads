@@ -1,0 +1,1 @@
+Disposable receive-only inboxes; OTP / magic-link extraction; long-poll wait; attachments; signed email.received webhooks; REST + MCP.

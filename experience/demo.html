@@ -1,0 +1,64 @@
+<!doctype html><meta charset="utf-8"><title>Indy_READs — orders 01–06 demo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
+section{border:1px solid #8884;border-radius:.5rem;padding:1rem;margin:1rem 0}button{margin:.2rem}
+pre{white-space:pre-wrap}@media(prefers-reduced-motion:reduce){*{transition:none!important}}</style>
+<h1>Indy_READs — Kai's first tray (01–06)</h1>
+<p>Offline demo. Same fixtures and seed math as the Rust core
+(<code>cargo run --release</code>). Which moment would you keep, and how
+would you make it feel like yours?</p>
+
+<section><h2>Search + pin (shared contract)</h2>
+<input id=q value="UNKNOWN" aria-label="search query"><button id=search>Search</button>
+<pre id=searchOut></pre></section>
+
+<section><h2>01 Ghost margin</h2>
+<p>Hold the line (press and hold, or focus + Enter):</p>
+<button id=ghost>UNKNOWN ≠ FALSE</button><pre id=ghostOut>cursor: line 2, col 7</pre></section>
+
+<section><h2>02 Alternate ending</h2>
+<button id=slide>Slide revision</button><button id=branch>Open as branch</button>
+<pre id=altOut></pre></section>
+
+<section><h2>03 Colour witness</h2>
+<button id=colour>Check later scene (red) against pinned blue</button>
+<pre id=colourOut></pre></section>
+
+<section><h2>04 Pocket stage</h2>
+<button id=drag>Drag card</button><button id=book>Request real booking (no approval)</button>
+<pre id=stageOut></pre></section>
+
+<section><h2>05 Weather dial</h2>
+<label>Goal <input id=goal type=range min=0 max=100 value=80></label>
+<label><input id=quiet type=checkbox> quiet mode</label><pre id=weatherOut></pre></section>
+
+<section><h2>06 Odd couples</h2>
+<button id=pair>Pair (seed 42)</button><button id=reroll>Lock sketch, reroll note (seed 7)</button>
+<pre id=coupleOut></pre></section>
+
+<script>
+const records=[
+ {id:"indy-creed",kind:"indy-passage",rev:1,text:"CURIOUS ≠ CREDULOUS\nSKEPTICAL ≠ DISMISSIVE\nUNKNOWN ≠ FALSE\nINTERESTING ≠ TRUE"},
+ {id:"blink-note-1",kind:"blink-note",rev:1,text:"Disposable receive-only inboxes; OTP / magic-link extraction; long-poll wait; attachments; signed email.received webhooks; REST + MCP."}];
+const $=id=>document.getElementById(id);
+$("search").onclick=()=>{const q=$("q").value.toLowerCase();
+ $("searchOut").textContent=records.filter(r=>r.text.toLowerCase().includes(q))
+  .map(r=>`${r.id}@r${r.rev}#${r.text.toLowerCase().indexOf(q)} (${r.kind})`).join("\n")||"no hits";};
+const hold=()=>$("ghostOut").textContent="source: indy-creed@r1#0 — pinned Indy passage";
+const release=()=>$("ghostOut").textContent="cursor: line 2, col 7 (exact)";
+$("ghost").onpointerdown=hold;$("ghost").onpointerup=release;
+$("ghost").onkeydown=e=>{if(e.key==="Enter")hold()};$("ghost").onkeyup=release;
+let rev=1;$("slide").onclick=()=>{rev=rev===1?2:1;$("altOut").textContent="showing revision r"+rev;};
+$("branch").onclick=()=>$("altOut").textContent=`branch indy-creed-branch-1 parent=indy-creed (from r${rev}, parent kept)`;
+$("colour").onclick=()=>$("colourOut").textContent="Question: pinned blue, observed red — art unchanged, never recoloured automatically";
+let x=0;$("drag").onclick=()=>{x+=40;$("stageOut").textContent=`card civic-ferry at (${x},40) slot Sun 10:00 (local play)`;};
+$("book").onclick=()=>$("stageOut").textContent="denied: real booking requires separate approval";
+function weather(){const p=+$("goal").value,q=$("quiet").checked;
+ const sky=q?"still grey-blue":p<25?"overcast":p<50?"brightening":p<75?"clearing":"clear";
+ $("weatherOut").textContent=`goal ${p}% — sky ${sky}`;}
+$("goal").oninput=weather;$("quiet").onchange=weather;weather();
+function rand(s){let x=BigInt(s);x^=x>>12n;x^=(x<<25n)&((1n<<64n)-1n);x^=x>>27n;
+ return Number((x*0x2545f4914f6cdd1dn)&((1n<<64n)-1n)%4n)+1;}
+$("pair").onclick=()=>$("coupleOut").textContent=`seed=42 sketch=sketch-lantern@r1#0 note=note-${rand(42)}@r1#0`;
+$("reroll").onclick=()=>$("coupleOut").textContent=`seed=7 sketch=sketch-lantern@r1#0 (locked) note=note-${rand(7)}@r1#0`;
+</script>

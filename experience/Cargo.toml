@@ -1,0 +1,7 @@
+[package]
+name = "indy-experience"
+version = "0.1.0"
+edition = "2021"
+description = "Indy_READs experience orders 01-06: deterministic std-only contracts (search/pin/branch) + Ghost margin, Alternate ending, Colour witness, Pocket stage, Weather dial, Odd couples."
+
+[dependencies]
